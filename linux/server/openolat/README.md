@@ -17,10 +17,10 @@ sudo useradd -m -s /bin/bash openolat
 
 ```shell
 cd downloads
-wget -c https://www.openolat.com/releases/openolat_2105.war
+wget -c https://www.openolat.com/releases/openolat_2114.war
 cd
-unzip -q -d openolat-2105 downloads/openolat_2105.war
-ln -s openolat-2105 webapp
+unzip -q -d openolat-2114 downloads/openolat_2114.war
+ln -s openolat-2114 webapp
 ```
 
 ### Setup Tomcat in user openolat home
@@ -306,7 +306,7 @@ Nginx `location /` block configuration should look like:
 
 ## Upgrading OpenOlat
 
-Upgrades can skip versions (from 15.3 onwards). Done so far: 2004 (20.0.4) -> 20310 (20.3.10) -> 2105 (21.0.5), both on 2026-10-12. Check https://www.openolat.com/releases/ for newer WARs and https://docs.openolat.org/manual_admin/installation/updateGuide/ for version-specific steps.
+Upgrades can skip versions (from 15.3 onwards). Done so far: 2004 (20.0.4) -> 20310 (20.3.10) -> 2105 (21.0.5), both on 2026-10-12, then -> 2114 (21.1.4) on 2026-12-10. 21.1.4 needs Java 17. Check https://www.openolat.com/releases/ for newer WARs and https://docs.openolat.org/manual_admin/installation/updateGuide/ for version-specific steps.
 
 The app is served at the root path (`Context path=""` in `ROOT.xml`), so REST is at `https://training.pontypriddholdings.com/restapi/`, not under `/openolat/`.
 
@@ -356,7 +356,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8088/dmz/    # 200 whe
 
 ### Rollback
 
-Stop Tomcat, drop and recreate `oodb`, restore the dump with `gunzip -c ~/backup/oodb.<ts>.sql.gz | psql oodb -U oodbu -h localhost`, restore `olatdata` from the tarball, and repoint `~/webapp` at the previous `openolat-NNNN` directory (old directories are kept).
+Stop Tomcat, empty `oodb` with `psql oodb -U oodbu -h localhost -c "drop schema public cascade; create schema public;"` (`oodbu` owns the database, so no superuser is needed), restore the dump with `gunzip -c ~/backup/oodb.<ts>.sql.gz | psql oodb -U oodbu -h localhost`, restore `olatdata` from the tarball, and repoint `~/webapp` at the previous `openolat-NNNN` directory (old directories are kept).
 
 ## REST API access
 
@@ -450,7 +450,8 @@ All seven quizzes were reviewed and corrected on disk with the procedure above (
 
 ### Notes for 21.x
 
-- The guide documents Tomcat 10.1, Java 17 and PostgreSQL 18. This server runs Tomcat 11.0.8 with Java 17 and works on 21.0.5.
+- After updating to 21.1, review the administrator checklist in https://docs.openolat.org/release_notes/Release_notes_21.1/ (REST API rate limits and audit log, SSRF protection, which is opt-in on existing installations).
+- The guide documents Tomcat 10.1, Java 17 and PostgreSQL 18. This server runs Tomcat 11.0.8 with Java 17 and works on 21.1.4.
 - 21.0 and later recommend delivering user-provided content (HTML pages, CPs, SCORM) from a second domain via `server.content.domainname=<other-domain>` in `olat.local.properties`, with a matching reverse-proxy vhost. It must not be a subdomain of `server.domainname`. Not configured here.
 - Hibernate prints thousands of `deprecated annotation [jakarta.persistence.Temporal]` warnings at startup; they are harmless.
 - Tomcat's `catalina.out` shows `Invalid character found in method name` exceptions when scanners send TLS to the plain HTTP port 8088; also harmless.
