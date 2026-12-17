@@ -370,6 +370,37 @@ The key only sees what its user can see. Give the user the `olatAdmin` and `auth
 
 REST cannot read or edit test questions (export returns 403, no question-bank list), so bulk quiz edits are done on disk, below.
 
+## Timed quiz access
+
+`quiz-access.sh` adds or removes participants of a test (or course) over REST, to open a quiz to students at a set time.
+
+```shell
+quiz-access.sh add|remove <entry-key> <identity-key>...
+```
+
+- `<entry-key>`: the number after `RepositoryEntry/` in the test's URL, or `key` from `/restapi/repo/entries`.
+- `<identity-key>`: `key` from `/restapi/users?login=<username>`.
+
+Run it on the OpenOlat server. It reads the API key (see REST API access) from `~/.olat-api`, readable by you only, in curl config format:
+
+```
+user = "<client-id>:<client-secret>"
+```
+
+Install it, then schedule with cron. Cron uses the server clock, which is UTC here: 10:00 EAT is 07:00 UTC.
+
+```shell
+scp quiz-access.sh openolat@training.pontypriddholdings.com:
+ssh openolat@training.pontypriddholdings.com
+# minute hour day month: 10:00 EAT on 18 December
+(crontab -l 2>/dev/null; echo "0 7 18 12 * $HOME/quiz-access.sh add <entry-key> <identity-key>") | crontab -
+crontab -l
+```
+
+A scheduled `add` removes its own cron line once every user is added, and the last one also deletes `~/.olat-api`. A failed one keeps both: check `~/logs/quiz-access.log` and add the user under Members management. Delete the API key in OpenOlat afterwards.
+
+Adding a participant does not reset attempts. Before a retake, check the test's maximum attempts and any unfinished attempt.
+
 ## Editing quiz questions on disk
 
 Tests are QTI 2.1 packages under `~/olatdata/bcroot/repository/<olatResourceId>/_unzipped_/`. `<olatResourceId>` is the `olatResourceId` field from `/restapi/repo/entries`. Each question is a folder containing an `<type><hash>.xml` file (`mc`, `sc`, `fib`), and the test's `test<uuid>.xml` lists them in `assessmentItemRef` elements. Some folders contain more than one item file, so identify items by file or `identifier`, not folder name.
